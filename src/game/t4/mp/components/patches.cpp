@@ -7,13 +7,16 @@ namespace mp
 {
 namespace
 {
+// Each splitscreen local client costs ~6 server slots of PMem; 6 stays close to stock MP usage.
+const int SPLITSCREEN_MAX_CLIENTS = 6;
+
 Detour SV_AllocateClientMemory_Detour;
 Detour SV_SpawnServer_Detour;
 
 void SV_AllocateClientMemory_Hook()
 {
     // Splitscreen normally allocates only four server slots, independently of sv_maxclients.
-    const unsigned int size = sizeof(client_t) * T4_MAX_CLIENTS;
+    const unsigned int size = sizeof(client_t) * SPLITSCREEN_MAX_CLIENTS;
     *svs_clients = reinterpret_cast<client_t *>(PMem_Alloc(size, __alignof(client_t), PAGE_READWRITE, PHYS_ALLOC_HIGH));
     memset(*svs_clients, 0, size);
 }
@@ -22,7 +25,7 @@ int SV_SpawnServer_Hook(const char *server)
 {
     // Apply this after default_splitscreen.cfg and before SV_Startup sizes the snapshot ring.
     if (Dvar_GetBool("splitscreen"))
-        Dvar_SetIntByName("sv_maxclients", T4_MAX_CLIENTS);
+        Dvar_SetIntByName("sv_maxclients", SPLITSCREEN_MAX_CLIENTS);
 
     return SV_SpawnServer_Detour.GetOriginal<decltype(SV_SpawnServer)>()(server);
 }
