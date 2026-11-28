@@ -2,6 +2,7 @@
 #include "gsc.h"
 #include "common/gsc_registry.h"
 #include "clipmap.h"
+#include "mods.h"
 #include "sv_bots.h"
 
 namespace iw4
@@ -130,7 +131,12 @@ static void GScr_FileWrite()
     else
         Scr_ParamError(2, "filewrite: mode must be \"write\" or \"append\"");
 
-    const std::string path = Config::ResolveModPath(filename);
+    const std::string path = ModList::ResolvePath(filename);
+    if (path.empty())
+    {
+        Scr_AddInt(0);
+        return;
+    }
     filesystem::CreateParentDirectories(path.c_str());
 
     FILE *file = fopen(path.c_str(), file_mode);
@@ -151,7 +157,7 @@ static void GScr_FileRead()
     if (Scr_GetNumParam() != 1)
         Scr_Error("Usage: fileread(<file>)");
 
-    const std::string path = Config::ResolveModPath(Scr_GetString(0));
+    const std::string path = ModList::ResolvePath(Scr_GetString(0));
     FILE *file = fopen(path.c_str(), "rb");
     if (!file)
     {
@@ -192,7 +198,7 @@ static void GScr_FileExists()
     if (Scr_GetNumParam() != 1)
         Scr_Error("Usage: fileexists(<file>)");
 
-    const std::string path = Config::ResolveModPath(Scr_GetString(0));
+    const std::string path = ModList::ResolvePath(Scr_GetString(0));
     FILE *file = fopen(path.c_str(), "rb");
     if (!file)
     {
@@ -224,7 +230,7 @@ static void GScr_OpenFile()
         return;
     }
 
-    const std::string path = Config::ResolveModPath(filename);
+    const std::string path = ModList::ResolvePath(filename);
     open_script_io_file_handle = fopen(path.c_str(), "r");
     if (!open_script_io_file_handle)
     {
