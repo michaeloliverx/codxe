@@ -23,6 +23,7 @@ struct PreviewSlot
 PreviewSlot mapPreview = {};
 PreviewSlot modPreview = {};
 Detour Material_RegisterHandle_Detour;
+Detour DB_MaterialStreamingFail_Detour;
 
 bool AllocateImage(GfxImage &preview, const char *name)
 {
@@ -92,6 +93,15 @@ Material *RegisterMaterial(const char *name)
     preview.texture.u.image = &preview.image;
     return &preview.material;
 }
+
+BOOL MaterialStreamingFail(const Material *material)
+{
+    // The stock check indexes a pool bitmap by the material's offset from g_MaterialPool. Preview
+    // materials live outside the pool, so that lookup reads unrelated memory and can skip drawing them.
+    if (material == &mapPreview.material || material == &modPreview.material)
+        return FALSE;
+    return DB_MaterialStreamingFail_Detour.GetOriginal<DB_MaterialStreamingFail_t>()(material);
+}
 } // namespace
 
 bool UsermapPreview::Load(const std::string &path)
@@ -108,10 +118,13 @@ UsermapPreview::UsermapPreview()
 {
     Material_RegisterHandle_Detour = Detour(Material_RegisterHandle, RegisterMaterial);
     Material_RegisterHandle_Detour.Install();
+    DB_MaterialStreamingFail_Detour = Detour(DB_MaterialStreamingFail, MaterialStreamingFail);
+    DB_MaterialStreamingFail_Detour.Install();
 }
 
 UsermapPreview::~UsermapPreview()
 {
+    DB_MaterialStreamingFail_Detour.Remove();
     Material_RegisterHandle_Detour.Remove();
     if (mapPreview.image.pixels || modPreview.image.pixels)
     {
