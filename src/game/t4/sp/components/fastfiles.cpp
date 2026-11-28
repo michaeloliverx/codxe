@@ -407,6 +407,56 @@ void DB_LoadXAssets_Hook(XZoneInfo *zoneInfo, unsigned int zoneCount, int sync)
     DB_LoadXAssets_Detour.GetOriginal<DB_LoadXAssets_t>()(zoneInfo, zoneCount, sync);
 }
 
+// TU7 DB_ReleaseXAssets (0x82169750) moves every database string to a temporary user, marks the
+// script strings of each primary asset entry, then frees whatever is left. It never marks assets
+// that sit in an override chain. When a usermap replaces a stock xmodel or xanim whose bone or
+// notetrack names differ, the stock copy becomes an override and loses its unique strings on the
+// first release. Unloading the map later promotes that copy to primary, and the next release marks
+// freed string nodes, which corrupts the script string allocator and hangs the return to the menu.
+// Mark the override chains too, right after the transfer.
+// Bucket count of the TU7 asset hash table at 0x8256ECF8. The entry pool has the same size.
+const unsigned int DB_ASSET_HASH_SIZE = 30000;
+
+typedef void (*SL_TransferSystem_t)(unsigned int from, unsigned int to, int inst);
+Detour SL_TransferSystem_Detour;
+
+void SL_TransferSystem_Hook(unsigned int from, unsigned int to, int inst)
+{
+    SL_TransferSystem_Detour.GetOriginal<SL_TransferSystem_t>()(from, to, inst);
+    if (from != 4 || to != 8 || inst != 0)
+        return;
+
+    const unsigned __int16 *const hashTable = reinterpret_cast<const unsigned __int16 *>(0x8256ECF8);
+    XAssetEntry *const entryPool = reinterpret_cast<XAssetEntry *>(0x8267A1A8);
+    XAssetEntry **const markedEntry = reinterpret_cast<XAssetEntry **>(0x8253F424);
+    void (*const Mark_XAsset)() = reinterpret_cast<void (*)()>(0x821650A0);
+
+    for (unsigned int hash = 0; hash < DB_ASSET_HASH_SIZE; ++hash)
+    {
+        for (unsigned int index = hashTable[hash]; index; index = entryPool[index].nextHash)
+        {
+            XAssetEntry &primary = entryPool[index];
+            if (!primary.nextOverride)
+                continue;
+
+            // The mark routines flag assets as in use by finding the primary entry that owns a
+            // header, and spin forever on a header that only an override owns. Lend each
+            // override's header to its primary entry for the duration of the mark.
+            const XAssetHeader primaryHeader = primary.asset.header;
+            const bool primaryInUse = primary.inuse;
+            for (unsigned int overrideIndex = primary.nextOverride; overrideIndex;
+                 overrideIndex = entryPool[overrideIndex].nextOverride)
+            {
+                primary.asset.header = entryPool[overrideIndex].asset.header;
+                *markedEntry = &primary;
+                Mark_XAsset();
+            }
+            primary.asset.header = primaryHeader;
+            primary.inuse = primaryInUse;
+        }
+    }
+}
+
 void DB_ReallocXAssetPool(XAssetType type, unsigned int newSize)
 {
     if (*g_assetPoolsInitialized)
@@ -450,6 +500,9 @@ FastFiles::FastFiles()
 
     SoundReadBlocking_Detour = Detour(reinterpret_cast<void *>(0x823673D0), SoundReadBlocking_Hook);
     SoundReadBlocking_Detour.Install();
+
+    SL_TransferSystem_Detour = Detour(reinterpret_cast<void *>(0x823386E8), SL_TransferSystem_Hook);
+    SL_TransferSystem_Detour.Install();
 }
 } // namespace sp
 } // namespace t4
