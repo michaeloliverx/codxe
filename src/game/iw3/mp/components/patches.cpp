@@ -15,6 +15,13 @@ Detour SV_SpawnServer_Detour;
 
 void SV_AllocateClientMemory_Hook()
 {
+    // Non-splitscreen already allocates MAX_CLIENTS slots; keep the stock path there.
+    if (!Dvar_GetBool("splitscreen"))
+    {
+        SV_AllocateClientMemory_Detour.GetOriginal<decltype(SV_AllocateClientMemory)>()();
+        return;
+    }
+
     // Splitscreen normally allocates only four server slots, independently of sv_maxclients.
     const unsigned int size = sizeof(client_t) * SPLITSCREEN_MAX_CLIENTS;
     svs->clients = reinterpret_cast<client_t *>(PMem_Alloc(size, __alignof(client_t), PAGE_READWRITE, PHYS_ALLOC_HIGH));
