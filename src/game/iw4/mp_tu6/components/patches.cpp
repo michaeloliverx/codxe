@@ -9,7 +9,7 @@ namespace
 {
 Detour SV_SpawnServer_Detour;
 
-void WriteClientLimit(uintptr_t address, uint32_t instruction)
+void WriteInstruction(uintptr_t address, uint32_t instruction)
 {
     *reinterpret_cast<volatile uint32_t *>(address) = instruction;
     KeFlushCacheRange(reinterpret_cast<void *>(address), sizeof(instruction));
@@ -19,15 +19,15 @@ void SetSplitscreenClientLimits(int maxClients)
 {
     // CL_AllocatePerLocalClientMemory: keep four local views, but enlarge each view's client-state history.
     // .text:82188B50                 li        r28, 4
-    WriteClientLimit(0x82188B50, POWERPC_LI(28, maxClients));
+    WriteInstruction(0x82188B50, POWERPC_LI(28, maxClients));
 
     // SV_AllocateClientMemory: reserve enough space in g_serverHunkUser before allocating server clients.
     // .text:822BF8E8                 li        r11, 4
-    WriteClientLimit(0x822BF8E8, POWERPC_LI(11, maxClients));
+    WriteInstruction(0x822BF8E8, POWERPC_LI(11, maxClients));
 
     // SV_Startup: allocate and expose the same number of server clients.
     // .text:822BF734                 li        r8, 4
-    WriteClientLimit(0x822BF734, POWERPC_LI(8, maxClients));
+    WriteInstruction(0x822BF734, POWERPC_LI(8, maxClients));
 }
 
 int SV_SpawnServer_Hook(const char *server, int mapIsPreloaded, int savegame, bool cheats)
@@ -104,6 +104,20 @@ void AllowMixedLanguageFastfiles()
         ppc::Branch(0x821AFE2C, 0x821AFE48);
 }
 
+void ReserveSystemMemory()
+{
+    // After renderer startup the game hands whatever physical memory is left to the image cache
+    // in 40 blocks of 64 KB. With this module loaded that leaves well under 100 KB free, so heap
+    // growth and XPhysicalAlloc fail in the mod and custom map menus. Give the cache fewer blocks
+    // and keep the rest (1 MB) available to the system allocators.
+    // PMem_FillInMemoryHoles
+    // .text:82312AC4                 li        r31, 40
+    const int STOCK_BLOCKS = 40;
+    const int RESERVED_BLOCKS = 16;
+    if (*reinterpret_cast<volatile uint32_t *>(0x82312AC4) == POWERPC_LI(31, STOCK_BLOCKS))
+        WriteInstruction(0x82312AC4, POWERPC_LI(31, STOCK_BLOCKS - RESERVED_BLOCKS));
+}
+
 patches::patches()
 {
 #ifndef NDEBUG
@@ -115,6 +129,7 @@ patches::patches()
     EnableBouncing();
     DisableDvarProtection();
     AllowMixedLanguageFastfiles();
+    ReserveSystemMemory();
 
     SetSplitscreenClientLimits(IW4_MAX_CLIENTS);
     SV_SpawnServer_Detour = Detour(SV_SpawnServer, SV_SpawnServer_Hook);
