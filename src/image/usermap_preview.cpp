@@ -45,53 +45,61 @@ bool UploadDDS(const std::string &path, D3DBaseTexture *texture, unsigned char *
     const unsigned int format = texture->Format.DataFormat;
     if (format != GPUTEXTUREFORMAT_DXT1)
         return false;
+    const unsigned int pitch = texture->Format.Pitch;
+    const unsigned int tiledSize = xenos_texture::CalculateTiledLevelSize(width, height, 0, format, pitch);
+    unsigned char *destination = xenos_texture::GetTextureBase(texture, pixels);
+    if (!tiledSize || !destination)
+        return false;
+
+    // The only transient buffer is the file itself (128 KB of DXT1 plus the
+    // header). It comes from physical memory because titles such as IW4 TU6
+    // leave too little process heap, and a std::bad_alloc there is fatal.
+    struct FileBuffer
+    {
+        unsigned char *data;
+        ~FileBuffer()
+        {
+            if (data)
+                XPhysicalFree(data);
+        }
+    } buffer = {static_cast<unsigned char *>(XPhysicalAlloc(FILE_SIZE, MAXULONG_PTR, 0, PAGE_READWRITE))};
+    if (!buffer.data)
+        return false;
+
     HANDLE file = CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
                               FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE)
         return false;
     DWORD high = 0, read = 0;
     const DWORD size = GetFileSize(file, &high);
-    std::vector<unsigned char> data;
-    bool valid = !high && size == FILE_SIZE;
-    if (valid)
-    {
-        data.resize(size);
-        valid = ReadFile(file, data.data(), size, &read, nullptr) && read == size;
-    }
+    const bool valid = !high && size == FILE_SIZE && ReadFile(file, buffer.data, size, &read, nullptr) && read == size;
     CloseHandle(file);
     const unsigned char *source = nullptr;
-    if (!valid || !ReadDDS(data.data(), data.size(), &source, nullptr))
+    if (!valid || !ReadDDS(buffer.data, FILE_SIZE, &source, nullptr))
         return false;
-    const unsigned int pitch = texture->Format.Pitch;
-    const unsigned int tiledSize = xenos_texture::CalculateTiledLevelSize(width, height, 0, format, pitch);
-    unsigned char *destination = xenos_texture::GetTextureBase(texture, pixels);
-    if (!tiledSize || !destination)
-        return false;
-    std::vector<unsigned char> linear(source, source + PIXEL_SIZE);
-    xenos_texture::ApplyGpuEndian(linear.data(), linear.size(), static_cast<GPUENDIAN>(texture->Format.Endian));
-    std::vector<unsigned char> tiled(tiledSize);
-    if (!xenos_texture::TileTextureLevel(width, height, 0, format, pitch, tiled.data(), tiled.size(), linear.data(),
-                                         linear.size(), xenos_texture::CalculateLinearRowPitch(width, 0, format)))
-        return false;
+
+    // Swap the pixels in place; ReadDDS returned a view into the buffer.
+    unsigned char *linear = buffer.data + (source - buffer.data);
+    xenos_texture::ApplyGpuEndian(linear, PIXEL_SIZE, static_cast<GPUENDIAN>(texture->Format.Endian));
+
+    // Tiling permutes blocks, so it cannot run in place. Write straight into
+    // the texture instead of a second buffer, once the GPU has stopped reading it.
     backend.sync();
     backend.waitIdle(*backend.device);
+    if (!xenos_texture::TileTextureLevel(width, height, 0, format, pitch, destination, tiledSize, linear, PIXEL_SIZE,
+                                         xenos_texture::CalculateLinearRowPitch(width, 0, format)))
+        return false;
+
+    // Texture memory is cached on some titles (IW3 TU4) and write-combined on
+    // others. Write back any cached lines before the GPU's copy is invalidated;
+    // the flush does nothing for memory that is not cached.
+    for (size_t offset = 0; offset < tiledSize; offset += 128)
+        __dcbf(0, destination + offset);
+    __sync();
     if (backend.invalidate)
-    {
-        // Let the SDK select the copy routine for the destination's page protection.
-        XMemCpyStreaming(destination, tiled.data(), tiled.size());
-        __sync();
         backend.invalidate(*backend.device, destination, tiledSize);
-    }
     else
-    {
-        // IW3 TU4 stores fastfile texture pixels in cached memory. Write back
-        // the CPU cache lines before invalidating the GPU's copy of the texture.
-        std::memcpy(destination, tiled.data(), tiled.size());
-        for (size_t offset = 0; offset < tiled.size(); offset += 128)
-            __dcbf(0, destination + offset);
-        __sync();
         InvalidateIW3(*backend.device, destination, tiledSize, backend.reserve);
-    }
     return true;
 }
 } // namespace preview
