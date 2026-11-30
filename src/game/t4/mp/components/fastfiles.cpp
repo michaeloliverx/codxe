@@ -224,9 +224,11 @@ HANDLE CreateFileA_Hook(const char *filename, DWORD desiredAccess, DWORD shareMo
 {
     std::string replacement;
     bool soundPack = false;
+    bool redirectedFastfile = false;
     if (creationDisposition == OPEN_EXISTING && (desiredAccess & GENERIC_READ) && !(desiredAccess & GENERIC_WRITE))
     {
         replacement = ResolveFastfilePath(filename);
+        redirectedFastfile = !replacement.empty();
         if (replacement.empty())
             replacement = ResolveHighMipPath(filename);
         if (replacement.empty())
@@ -242,7 +244,9 @@ HANDLE CreateFileA_Hook(const char *filename, DWORD desiredAccess, DWORD shareMo
     {
         // TU7 opens patch_mp and patch_ui_mp on D: before trying the retail path.
         // Redirect the open while retaining the stock zone priority and lifetime.
-        DbgPrint("[codxe][T4][FastFiles] Redirecting %s to %s\n", filename, replacement.c_str());
+        // Only log fastfile redirects; highmip/audio redirects are too noisy.
+        if (redirectedFastfile)
+            DbgPrint("[codxe][T4][FastFiles] Redirecting fastfile %s to %s\n", filename, replacement.c_str());
         filename = replacement.c_str();
     }
 
