@@ -77,6 +77,9 @@ Patches::Patches()
 
     // default loc_warnings off to prevent console spam
     *(volatile uint8_t *)0x82292ABF = 0x0;
+
+    // default spawnsystem_debug_visibility off; with debug draw restored it renders every spawn sight trace
+    *(volatile uint8_t *)0x82255937 = 0x0;
 }
 } // namespace mp
 } // namespace t4
