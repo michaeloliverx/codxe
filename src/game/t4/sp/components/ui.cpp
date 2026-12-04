@@ -458,12 +458,12 @@ int UI_FeederCount_Hook(int localClientNum, float feederID)
 }
 
 const char *UI_FeederItemText_Hook(int localClientNum, itemDef_s *item, float feederID, int index, unsigned int column,
-                                   Material **handle)
+                                   Material **handle, float *outValue)
 {
     if (feederID != CODXE_USERMAPS_FEEDER && feederID != CODXE_USERMAP_TAGS_FEEDER)
     {
         return UI_FeederItemText_Detour.GetOriginal<decltype(UI_FeederItemText)>()(localClientNum, item, feederID,
-                                                                                   index, column, handle);
+                                                                                   index, column, handle, outValue);
     }
 
     if (handle)

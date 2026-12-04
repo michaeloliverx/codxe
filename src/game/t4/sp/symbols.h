@@ -193,7 +193,7 @@ static auto Menu_IsMenuOpenAndVisible =
 static auto UI_FeederCount = reinterpret_cast<int (*)(int localClientNum, float feederID)>(0x8226A580);
 static auto UI_FeederItemText =
     reinterpret_cast<const char *(*)(int localClientNum, itemDef_s *item, float feederID, int index,
-                                     unsigned int column, Material **handle)>(0x8226A920);
+                                     unsigned int column, Material **handle, float *outValue)>(0x8226A920);
 static auto UI_FeederSelection = reinterpret_cast<void (*)(int localClientNum, float feederID, int index)>(0x8227F430);
 static auto Item_Slider_HandleKey = reinterpret_cast<int (*)(UiContext *dc, itemDef_s *item, int key)>(0x82271BB8);
 static auto Item_ListBox_Viewmax = reinterpret_cast<int (*)(itemDef_s *item)>(0x822711A0);
