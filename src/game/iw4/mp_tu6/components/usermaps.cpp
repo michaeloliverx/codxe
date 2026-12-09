@@ -51,7 +51,8 @@ void UpdateFilterLabel()
 void LoadFilters(int localClientNum, const char **)
 {
     highlightedTag = filter.SelectedTag();
-    Menu_SetFeederSelection(UI_GetClientDC(localClientNum), nullptr, TAGS_FEEDER, highlightedTag, "codxe_usermap_filter");
+    Menu_SetFeederSelection(UI_GetClientDC(localClientNum), nullptr, TAGS_FEEDER, highlightedTag,
+                            "codxe_usermap_filter");
 }
 
 int GetTagCount()

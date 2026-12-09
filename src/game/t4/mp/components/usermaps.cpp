@@ -114,8 +114,8 @@ void Scan(int localClientNum)
 
 void Usermaps::OnDvarInit()
 {
-    const char *strings[] = {"ui_codxe_usermap_name", "ui_codxe_usermap_description", "ui_codxe_usermap_author",
-                             "ui_codxe_usermap_revision", "ui_codxe_usermap_mapname", "ui_codxe_usermap_has_tags",
+    const char *strings[] = {"ui_codxe_usermap_name",     "ui_codxe_usermap_description", "ui_codxe_usermap_author",
+                             "ui_codxe_usermap_revision", "ui_codxe_usermap_mapname",     "ui_codxe_usermap_has_tags",
                              "ui_codxe_usermap_tag"};
     for (size_t i = 0; i < ARRAYSIZE(strings); ++i)
         Dvar_RegisterString(strings[i], "", DVAR_FLAG_NONE, "Custom map metadata");

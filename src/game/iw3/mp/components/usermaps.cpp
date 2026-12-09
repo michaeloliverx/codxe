@@ -282,9 +282,9 @@ void Usermaps::CloseScript(int /*localClientNum*/, const char ** /*args*/)
 
 void Usermaps::OnDvarInit()
 {
-    const char *names[] = {"ui_codxe_usermap_counter", "ui_codxe_usermap_name", "ui_codxe_usermap_description",
-                           "ui_codxe_usermap_author", "ui_codxe_usermap_revision", "ui_codxe_usermap_tags",
-                           "ui_codxe_usermap_count", "ui_codxe_usermap_has_preview", "ui_codxe_usermap_has_tags",
+    const char *names[] = {"ui_codxe_usermap_counter", "ui_codxe_usermap_name",        "ui_codxe_usermap_description",
+                           "ui_codxe_usermap_author",  "ui_codxe_usermap_revision",    "ui_codxe_usermap_tags",
+                           "ui_codxe_usermap_count",   "ui_codxe_usermap_has_preview", "ui_codxe_usermap_has_tags",
                            "ui_codxe_usermap_tag"};
     for (size_t i = 0; i < ARRAYSIZE(names); ++i)
         Dvar_RegisterString(names[i], "", DVAR_FLAG_NONE, "Custom map metadata");

@@ -168,8 +168,7 @@ typedef void (*DB_LoadXFile_t)(XZoneMemory *zoneMem, DBFile *file);
 static DB_LoadXFile_t DB_LoadXFile = reinterpret_cast<DB_LoadXFile_t>(0x821AFCB8);
 
 typedef BOOL (*DB_MaterialStreamingFail_t)(const Material *material);
-static DB_MaterialStreamingFail_t DB_MaterialStreamingFail =
-    reinterpret_cast<DB_MaterialStreamingFail_t>(0x821E3D10);
+static DB_MaterialStreamingFail_t DB_MaterialStreamingFail = reinterpret_cast<DB_MaterialStreamingFail_t>(0x821E3D10);
 
 typedef XAssetHeader (*DB_FindXAssetHeader_t)(XAssetType type, const char *name);
 static DB_FindXAssetHeader_t DB_FindXAssetHeader = reinterpret_cast<DB_FindXAssetHeader_t>(0x821E25B0);

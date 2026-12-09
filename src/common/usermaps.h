@@ -26,7 +26,9 @@ struct Entry
 class TagFilter
 {
   public:
-    TagFilter() : selectedTag(0) {}
+    TagFilter() : selectedTag(0)
+    {
+    }
     void Reset(const std::vector<Entry> &maps);
     void SelectTag(int index);
     bool HasTags() const;

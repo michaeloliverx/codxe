@@ -500,8 +500,8 @@ void UI_FeederSelection_Hook(int localClientNum, float feederID, int index)
 
 bool IsMapPreviewMenuVisible(int localClientNum)
 {
-    const char *const menus[] = {"settings", "menu_splitscreen_lobby", "menu_systemlink_lobby",
-                                 "menu_xboxlive_lobby", "menu_xboxlive_privatelobby"};
+    const char *const menus[] = {"settings", "menu_splitscreen_lobby", "menu_systemlink_lobby", "menu_xboxlive_lobby",
+                                 "menu_xboxlive_privatelobby"};
     for (size_t i = 0; i < ARRAYSIZE(menus); ++i)
     {
         if (Menu_IsMenuOpenAndVisible(localClientNum, menus[i]))

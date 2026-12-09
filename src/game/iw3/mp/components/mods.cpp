@@ -87,7 +87,7 @@ ModList::ModList()
 void ModList::OnDvarInit()
 {
     fs_game = Dvar_RegisterString("fs_game", "", DVAR_ARCHIVE, "The active mod directory");
-    const char *names[] = {"ui_codxe_mod_name", "ui_codxe_mod_description", "ui_codxe_mod_author",
+    const char *names[] = {"ui_codxe_mod_name",     "ui_codxe_mod_description", "ui_codxe_mod_author",
                            "ui_codxe_mod_revision", "ui_codxe_mod_has_preview", "ui_codxe_mod_title_wrap_height"};
     for (size_t i = 0; i < ARRAYSIZE(names); ++i)
         Dvar_RegisterString(names[i], "", DVAR_FLAG_NONE, "Selected mod metadata");

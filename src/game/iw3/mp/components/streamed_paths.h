@@ -40,9 +40,8 @@ inline bool SafeRelativePath(const std::string &path)
                 return false;
             start = i + 1;
         }
-        else if (static_cast<unsigned char>(path[i]) < ' ' || path[i] == ':' || path[i] == '/' ||
-                 path[i] == '*' || path[i] == '?' || path[i] == '"' || path[i] == '<' || path[i] == '>' ||
-                 path[i] == '|')
+        else if (static_cast<unsigned char>(path[i]) < ' ' || path[i] == ':' || path[i] == '/' || path[i] == '*' ||
+                 path[i] == '?' || path[i] == '"' || path[i] == '<' || path[i] == '>' || path[i] == '|')
             return false;
     }
     return true;

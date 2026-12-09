@@ -173,7 +173,7 @@ typedef void (*Item_ListBox_SetCursorPos_t)(int localClientNum, itemDef_s *item,
 static Item_ListBox_SetCursorPos_t Item_ListBox_SetCursorPos =
     reinterpret_cast<Item_ListBox_SetCursorPos_t>(0x821E0BE8);
 
-static auto Menus_FindByName = reinterpret_cast<menuDef_t *(*)(UiContext *dc, const char *menuName)>(0x821DE230);
+static auto Menus_FindByName = reinterpret_cast<menuDef_t *(*)(UiContext * dc, const char *menuName)>(0x821DE230);
 static auto Menus_OpenByName = reinterpret_cast<int (*)(UiContext *dc, const char *menuName)>(0x821E5B38);
 
 typedef void (*Party_SetDisplayMapName_t)(const char *rawMapName);
@@ -217,8 +217,8 @@ static auto R_DrawAllDynEnt = reinterpret_cast<void (*)(const GfxViewInfo *viewI
 static auto R_RegisterFont = reinterpret_cast<Font_s *(*)(const char *name)>(0x8216EC00);
 static auto R_TextWidth = reinterpret_cast<int (*)(const char *text, int maxChars, Font_s *font)>(0x8216EB00);
 static auto R_TextLineWrapPosition =
-    reinterpret_cast<const char *(*)(const char *text, int maxChars, unsigned int width, Font_s *font,
-                                      double scale)>(0x8216E8F8);
+    reinterpret_cast<const char *(*)(const char *text, int maxChars, unsigned int width, Font_s *font, double scale)>(
+        0x8216E8F8);
 static auto UI_GetFontHandle = reinterpret_cast<Font_s *(*)(int fontEnum, double scale)>(0x821EA078);
 static auto SEH_DecodeLetter =
     reinterpret_cast<int (*)(unsigned char first, unsigned char second, int *byteCount)>(0x821FA538);

@@ -609,7 +609,7 @@ void ClassEditorInput_Hook(int localClientNum, int controllerIndex, int key, int
     const int previousInput = inputController;
     inputController = down ? controllerIndex : -1;
     ClassEditorInput_Detour.GetOriginal<decltype(CL_GamepadButtonEvent)>()(localClientNum, controllerIndex, key, down,
-                                                                        time);
+                                                                           time);
     inputController = previousInput;
     FinishClassEditIfClosed();
 }

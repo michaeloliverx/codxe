@@ -11,12 +11,15 @@ namespace mp
 struct StreamFileName
 {
     unsigned index;
-    union {
-        struct {
+    union
+    {
+        struct
+        {
             const char *dir;
             const char *name;
         } raw;
-        struct {
+        struct
+        {
             unsigned offset;
             unsigned length;
         } packed;
@@ -36,9 +39,11 @@ static_assert(sizeof(StreamFile) == 12, "");
 struct CacheFileName
 {
     unsigned index;
-    union {
+    union
+    {
         char raw[128];
-        struct {
+        struct
+        {
             unsigned offset;
             unsigned length;
         } packed;
@@ -78,8 +83,14 @@ unsigned activeMounts[2] = {};
 class MountsGuard
 {
   public:
-    MountsGuard() { EnterCriticalSection(&mountsLock); }
-    ~MountsGuard() { LeaveCriticalSection(&mountsLock); }
+    MountsGuard()
+    {
+        EnterCriticalSection(&mountsLock);
+    }
+    ~MountsGuard()
+    {
+        LeaveCriticalSection(&mountsLock);
+    }
 };
 
 std::string GetPackPath(unsigned role)
@@ -100,7 +111,8 @@ std::string GetPackPath(unsigned role)
 void *StreamFileNameGetCacheName_Hook(const StreamFileName *source, CacheFileName *destination)
 {
     if (source->index != MOD_INDEX && source->index != MAP_INDEX)
-        return StreamFileNameGetCacheName_Detour.GetOriginal<decltype(StreamFileNameGetCacheName)>()(source, destination);
+        return StreamFileNameGetCacheName_Detour.GetOriginal<decltype(StreamFileNameGetCacheName)>()(source,
+                                                                                                     destination);
 
     const std::string path = GetPackPath(source->index);
     MountsGuard guard;
@@ -175,8 +187,8 @@ HANDLE StreamFileOpen_Hook(StreamFile *stream, const CacheFileName *name)
 
     const unsigned offset = name->packed.offset;
     const unsigned length = name->packed.length;
-    if (offset < SECTOR_SIZE || offset % SECTOR_SIZE != 0 || !length ||
-        offset >= mount.size || length > mount.size - offset)
+    if (offset < SECTOR_SIZE || offset % SECTOR_SIZE != 0 || !length || offset >= mount.size ||
+        length > mount.size - offset)
     {
         DbgPrint("[codxe][IW3][SoundPaks] Invalid range %u+%u in %s\n", offset, length, mount.path.c_str());
         ReleaseMount(mount);

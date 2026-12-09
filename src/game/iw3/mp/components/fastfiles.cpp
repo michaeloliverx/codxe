@@ -204,8 +204,8 @@ HANDLE FastFiles::CreateFileA_Hook(const char *filename, DWORD desiredAccess, DW
         {
             // TU4 opens D:\patch_mp.ff directly, bypassing DB_BuildOSPath.
             // Keep the existing fastfile diagnostic without highmip/audio spam.
-            const std::string message = std::string("[codxe][IW3][FastFiles] Redirecting fastfile ") + filename +
-                                        " to " + replacement + "\n";
+            const std::string message =
+                std::string("[codxe][IW3][FastFiles] Redirecting fastfile ") + filename + " to " + replacement + "\n";
             DbgPrint("%s", message.c_str());
         }
         filename = replacement.c_str();
@@ -302,7 +302,7 @@ FastFiles::FastFiles()
     DB_ReallocXAssetPool(ASSET_TYPE_FX, 600);               // Stock: 400
 
     // Mod overrides retain stock definitions; this does not expand gameplay weapon IDs.
-    DB_ReallocXAssetPool(ASSET_TYPE_WEAPON, 256);           // Stock: 128
+    DB_ReallocXAssetPool(ASSET_TYPE_WEAPON, 256); // Stock: 128
 
     CreateFileA_Detour = Detour(GameCreateFileA, CreateFileA_Hook);
     CreateFileA_Detour.Install();
