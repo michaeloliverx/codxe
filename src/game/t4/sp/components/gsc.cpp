@@ -1,13 +1,11 @@
 #include "pch.h"
 #include "gsc.h"
 #include "common/gsc_registry.h"
-#include <unordered_map>
 
 namespace t4
 {
 namespace sp
 {
-static std::unordered_map<const char*, const char*> ReplacedFunctionsSP;
 namespace
 {
 client_t *VM_GetClientForEntRef(scr_entref_t entref)
@@ -175,99 +173,6 @@ void ScriptEntCmd_CloneBrushModelToScriptModel(scr_entref_t entref)
     SV_LinkEntity(scriptEnt);
 }
 
-static const char* GetCodePosForParam(int index)
-{
-    const scriptInstance_t inst = SCRIPTINSTANCE_SERVER;
-    const int numParams = static_cast<int>(Scr_GetNumParam(inst));
-
-    if (index < 0 || index >= numParams)
-        return nullptr;
-
-    auto* top = *reinterpret_cast<VariableValue**>(0x84B2F214 + (static_cast<int>(inst) * 0x14));
-
-    if (!top)
-        return nullptr;
-
-    auto* value = top - index;
-
-    if (value->type != VAR_FUNCTION)
-        return nullptr;
-
-    return value->u.codePosValue;
-}
-static void GScr_ReplaceFunc()
-{
-    if (Scr_GetNumParam(SCRIPTINSTANCE_SERVER) != 2)
-    {
-        Scr_Error("replaceFunc: needs two parameters", SCRIPTINSTANCE_SERVER);
-        return;
-    }
-
-    const char* what = GetCodePosForParam(0);
-    const char* with = GetCodePosForParam(1);
-
-    if (!what)
-    {
-        Scr_Error("replaceFunc: first parameter is not a function", SCRIPTINSTANCE_SERVER);
-        return;
-    }
-
-    if (!with)
-    {
-        Scr_Error("replaceFunc: second parameter is not a function", SCRIPTINSTANCE_SERVER);
-        return;
-    }
-
-    ReplacedFunctionsSP[what] = with;
-}
-
-extern "C" const char* T4SP_GSC_GetReplacedPos(const char* pos)
-{
-    if (!pos)
-        return pos;
-
-    const auto it = ReplacedFunctionsSP.find(pos);
-
-    if (it != ReplacedFunctionsSP.end())
-        return it->second;
-
-    return pos;
-}
-
-Detour VMExecuteInternal_SP_Detour;
-
-extern "C" __declspec(naked) void VM_Execute_Hook_SP()
-{
-    __asm
-    {
-        mr      r3, r10
-        bl      T4SP_GSC_GetReplacedPos
-        mr      r10, r3
-
-        addi    r11, r10, 1
-        lbz     r9, 0(r10)
-        addi    r10, r27, -0x4068
-        slwi    r21, r31, 2
-
-        lis     r12, 0x8234
-        ori     r12, r12, 0x2EA8
-        mtctr   r12
-        bctr
-    }
-}
-
-Detour Scr_ShutdownSystem_SP_Detour;
-
-static int Scr_ShutdownSystem_Hook_SP(scriptInstance_t inst, int sys, int bComplete)
-{
-    if (inst == SCRIPTINSTANCE_SERVER && bComplete)
-    {
-        ReplacedFunctionsSP.clear();
-    }
-
-    return Scr_ShutdownSystem_SP_Detour.GetOriginal<Scr_ShutdownSystem_t>()(inst, sys, bComplete);
-}
-
 static const gsc::Entry<BuiltinMethod> methods[] = {
     {"jumpbuttonpressed", PlayerCmd_JumpButtonPressed, BUILTIN_ANY},
     {"secondaryoffhandbuttonpressed", PlayerCmd_secondaryOffhandButtonPressed, BUILTIN_ANY},
@@ -281,7 +186,7 @@ static const gsc::Entry<BuiltinMethod> methods[] = {
 
 static const gsc::Entry<BuiltinFunction> functions[] = {
     {"spawncollision", GScr_SpawnCollision, BUILTIN_ANY},
-    {"replaceFunc", GScr_ReplaceFunc, BUILTIN_ANY},
+    {"replacefunc", GSC::GScr_ReplaceFunc, BUILTIN_ANY},
 };
 } // namespace
 
@@ -319,6 +224,92 @@ BuiltinMethod Scr_GetMethod_Hook(const char **pName, int *type)
     return Scr_GetMethod_Detour.GetOriginal<decltype(Scr_GetMethod)>()(pName, type);
 }
 
+std::unordered_map<const char *, const char *> GSC::ReplacedFunctions;
+
+void GSC::OnVMShutdown()
+{
+    ReplacedFunctions.clear();
+}
+
+const char *GSC::GetCodePosForParam(int index)
+{
+    const int numParams = static_cast<int>(Scr_GetNumParam(SCRIPTINSTANCE_SERVER));
+
+    if (index < 0 || index >= numParams)
+        return nullptr;
+
+    const VariableValue *value = &scrVmPub[SCRIPTINSTANCE_SERVER].top[-index];
+
+    if (value->type != VAR_FUNCTION)
+        return nullptr;
+
+    return value->u.codePosValue;
+}
+
+const char *GSC::GetReplacedPos(const char *pos, scriptInstance_t inst)
+{
+    if (inst != SCRIPTINSTANCE_SERVER || !pos || ReplacedFunctions.empty())
+        return pos;
+
+    const auto it = ReplacedFunctions.find(pos);
+    return it != ReplacedFunctions.end() ? it->second : pos;
+}
+
+extern "C" const char *T4SP_GetReplacedPos(const char *pos, scriptInstance_t inst)
+{
+    return GSC::GetReplacedPos(pos, inst);
+}
+
+Detour GSC::VM_Execute_Detour;
+
+__declspec(naked) void GSC::VM_Execute_Hook()
+{
+    __asm
+    {
+        mr      r3, r10
+        mr      r4, r31
+        bl      T4SP_GetReplacedPos
+
+        mr      r10, r3
+
+        addi    r11, r10, 1
+        lbz     r9, 0(r10)
+        addi    r10, r27, -0x4068
+        slwi    r21, r31, 2
+
+        lis     r12, 0x8234
+        ori     r12, r12, 0x2EA8
+        mtctr   r12
+        bctr
+    }
+}
+
+void GSC::GScr_ReplaceFunc()
+{
+    if (Scr_GetNumParam(SCRIPTINSTANCE_SERVER) != 2)
+    {
+        Scr_Error("replacefunc: expected two function parameters", SCRIPTINSTANCE_SERVER);
+        return;
+    }
+
+    const char *what = GetCodePosForParam(0);
+    const char *with = GetCodePosForParam(1);
+
+    if (!what)
+    {
+        Scr_Error("replacefunc: first parameter must be a function", SCRIPTINSTANCE_SERVER);
+        return;
+    }
+
+    if (!with)
+    {
+        Scr_Error("replacefunc: second parameter must be a function", SCRIPTINSTANCE_SERVER);
+        return;
+    }
+
+    ReplacedFunctions[what] = with;
+}
+
 GSC::GSC()
 {
     Scr_GetFunction_Detour = Detour(Scr_GetFunction, Scr_GetFunction_Hook);
@@ -327,11 +318,9 @@ GSC::GSC()
     Scr_GetMethod_Detour = Detour(Scr_GetMethod, Scr_GetMethod_Hook);
     Scr_GetMethod_Detour.Install();
 
-    VMExecuteInternal_SP_Detour = Detour(reinterpret_cast<void*>(0x82342E98), reinterpret_cast<const void*>(VM_Execute_Hook_SP));
-    VMExecuteInternal_SP_Detour.Install();
-
-    Scr_ShutdownSystem_SP_Detour = Detour(reinterpret_cast<void*>(0x82341D20), reinterpret_cast<const void*>(Scr_ShutdownSystem_Hook_SP));
-    Scr_ShutdownSystem_SP_Detour.Install();
+    // Intercept TU7 VM_Execute's opcode fetch, then resume at 0x82342EA8.
+    VM_Execute_Detour = Detour(reinterpret_cast<void *>(0x82342E98), reinterpret_cast<const void *>(VM_Execute_Hook));
+    VM_Execute_Detour.Install();
 }
 } // namespace sp
 } // namespace t4
