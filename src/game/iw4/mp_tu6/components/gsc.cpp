@@ -9,7 +9,7 @@ namespace iw4
 {
 namespace mp_tu6
 {
-std::unordered_map<const char*, const char*> GSC::ReplacedFunctions;
+std::unordered_map<const char *, const char *> GSC::ReplacedFunctions;
 
 static FILE *open_script_io_file_handle;
 const int MAX_SCRIPT_STRING_BYTES = 65535;
@@ -35,7 +35,7 @@ static const gsc::Entry<BuiltinFunction> functions[] = {
     {"readstream", GScr_ReadStream, BUILTIN_ANY},
     {"closefile", GScr_CloseFile, BUILTIN_ANY},
     {"addtestclient", GScr_AddTestClient, BUILTIN_ANY},
-    {"replacefunc", GSC::ReplaceFunc, BUILTIN_ANY},
+    {"replacefunc", GSC::GScr_ReplaceFunc, BUILTIN_ANY},
 };
 
 static const gsc::Entry<BuiltinMethod> methods[] = {
@@ -99,14 +99,14 @@ BuiltinMethod Scr_GetMethod_Hook(const char **pName, scr_builtin_type_t *type)
 
 Detour GSC::VM_Execute_Detour;
 
-const char* GSC::GetCodePosForParam(int index)
+const char *GSC::GetCodePosForParam(int index)
 {
     const int numParams = static_cast<int>(Scr_GetNumParam());
 
     if (index < 0 || index >= numParams)
         return nullptr;
 
-    const VariableValue* value = &scrVmPub.top[-index];
+    const VariableValue *value = &scrVmPub.top[-index];
 
     if (value->type != VAR_FUNCTION)
         return nullptr;
@@ -114,7 +114,7 @@ const char* GSC::GetCodePosForParam(int index)
     return value->u.codePosValue;
 }
 
-const char* GSC::GetReplacedPos(const char* pos)
+const char *GSC::GetReplacedPos(const char *pos)
 {
     if (!pos || ReplacedFunctions.empty())
         return pos;
@@ -123,7 +123,7 @@ const char* GSC::GetReplacedPos(const char* pos)
     return it != ReplacedFunctions.end() ? it->second : pos;
 }
 
-extern "C" const char* IW4_GetReplacedPos(const char* pos)
+extern "C" const char *IW4_GetReplacedPos(const char *pos)
 {
     return GSC::GetReplacedPos(pos);
 }
@@ -148,7 +148,7 @@ __declspec(naked) void GSC::VM_Execute_Hook()
     }
 }
 
-void GSC::ReplaceFunc()
+void GSC::GScr_ReplaceFunc()
 {
     if (Scr_GetNumParam() != 2)
     {
@@ -156,8 +156,8 @@ void GSC::ReplaceFunc()
         return;
     }
 
-    const char* what = GetCodePosForParam(0);
-    const char* with = GetCodePosForParam(1);
+    const char *what = GetCodePosForParam(0);
+    const char *with = GetCodePosForParam(1);
 
     if (!what)
     {
@@ -383,7 +383,7 @@ GSC::GSC()
 
     // Intercept TU6 VM_Execute's opcode fetch to redirect registered function code positions, then resume at
     // 0x822AEB20.
-    VM_Execute_Detour = Detour(reinterpret_cast<void*>(0x822AEB10), reinterpret_cast<const void*>(VM_Execute_Hook));
+    VM_Execute_Detour = Detour(reinterpret_cast<void *>(0x822AEB10), reinterpret_cast<const void *>(VM_Execute_Hook));
     VM_Execute_Detour.Install();
 }
 } // namespace mp_tu6
