@@ -186,6 +186,7 @@ static const gsc::Entry<BuiltinMethod> methods[] = {
 
 static const gsc::Entry<BuiltinFunction> functions[] = {
     {"spawncollision", GScr_SpawnCollision, BUILTIN_ANY},
+    {"replacefunc", GSC::GScr_ReplaceFunc, BUILTIN_ANY},
 };
 } // namespace
 
@@ -223,6 +224,92 @@ BuiltinMethod Scr_GetMethod_Hook(const char **pName, int *type)
     return Scr_GetMethod_Detour.GetOriginal<decltype(Scr_GetMethod)>()(pName, type);
 }
 
+std::unordered_map<const char *, const char *> GSC::ReplacedFunctions;
+
+void GSC::OnVMShutdown()
+{
+    ReplacedFunctions.clear();
+}
+
+const char *GSC::GetCodePosForParam(int index)
+{
+    const int numParams = static_cast<int>(Scr_GetNumParam(SCRIPTINSTANCE_SERVER));
+
+    if (index < 0 || index >= numParams)
+        return nullptr;
+
+    const VariableValue *value = &scrVmPub[SCRIPTINSTANCE_SERVER].top[-index];
+
+    if (value->type != VAR_FUNCTION)
+        return nullptr;
+
+    return value->u.codePosValue;
+}
+
+const char *GSC::GetReplacedPos(const char *pos, scriptInstance_t inst)
+{
+    if (inst != SCRIPTINSTANCE_SERVER || !pos || ReplacedFunctions.empty())
+        return pos;
+
+    const auto it = ReplacedFunctions.find(pos);
+    return it != ReplacedFunctions.end() ? it->second : pos;
+}
+
+extern "C" const char *T4SP_GetReplacedPos(const char *pos, scriptInstance_t inst)
+{
+    return GSC::GetReplacedPos(pos, inst);
+}
+
+Detour GSC::VM_Execute_Detour;
+
+__declspec(naked) void GSC::VM_Execute_Hook()
+{
+    __asm
+    {
+        mr      r3, r10
+        mr      r4, r31
+        bl      T4SP_GetReplacedPos
+
+        mr      r10, r3
+
+        addi    r11, r10, 1
+        lbz     r9, 0(r10)
+        addi    r10, r27, -0x4068
+        slwi    r21, r31, 2
+
+        lis     r12, 0x8234
+        ori     r12, r12, 0x2EA8
+        mtctr   r12
+        bctr
+    }
+}
+
+void GSC::GScr_ReplaceFunc()
+{
+    if (Scr_GetNumParam(SCRIPTINSTANCE_SERVER) != 2)
+    {
+        Scr_Error("replacefunc: expected two function parameters", SCRIPTINSTANCE_SERVER);
+        return;
+    }
+
+    const char *what = GetCodePosForParam(0);
+    const char *with = GetCodePosForParam(1);
+
+    if (!what)
+    {
+        Scr_Error("replacefunc: first parameter must be a function", SCRIPTINSTANCE_SERVER);
+        return;
+    }
+
+    if (!with)
+    {
+        Scr_Error("replacefunc: second parameter must be a function", SCRIPTINSTANCE_SERVER);
+        return;
+    }
+
+    ReplacedFunctions[what] = with;
+}
+
 GSC::GSC()
 {
     Scr_GetFunction_Detour = Detour(Scr_GetFunction, Scr_GetFunction_Hook);
@@ -230,6 +317,10 @@ GSC::GSC()
 
     Scr_GetMethod_Detour = Detour(Scr_GetMethod, Scr_GetMethod_Hook);
     Scr_GetMethod_Detour.Install();
+
+    // Intercept TU7 VM_Execute's opcode fetch, then resume at 0x82342EA8.
+    VM_Execute_Detour = Detour(reinterpret_cast<void *>(0x82342E98), reinterpret_cast<const void *>(VM_Execute_Hook));
+    VM_Execute_Detour.Install();
 }
 } // namespace sp
 } // namespace t4

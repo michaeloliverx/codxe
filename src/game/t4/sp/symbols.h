@@ -243,5 +243,10 @@ static auto R_RegisterFont = reinterpret_cast<Font_s *(*)(const char *name, int 
 
 static auto va = reinterpret_cast<char *(*)(char *format, ...)>(0x82294218);
 
+typedef void *(*Scr_ShutdownSystem_t)(scriptInstance_t inst, scrSystem_t sys, int bComplete);
+static Scr_ShutdownSystem_t Scr_ShutdownSystem = reinterpret_cast<Scr_ShutdownSystem_t>(0x82341D20);
+
+static scrVmPub_t *scrVmPub = reinterpret_cast<scrVmPub_t *>(0x84B11118);
+
 } // namespace sp
 } // namespace t4
