@@ -19,6 +19,7 @@ class SVBots : public Module
   public:
     SVBots();
 
+    static void OnDvarInit();
     static void OnVMShutdown();
 };
 } // namespace mp_tu6

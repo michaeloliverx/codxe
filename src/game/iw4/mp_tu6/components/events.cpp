@@ -21,6 +21,7 @@ const EventHandler dvarInitHandlers[] = {
     iw4::mp_tu6::pm::OnDvarInit,
     iw4::mp_tu6::ModList::OnDvarInit,
     iw4::mp_tu6::Usermaps::OnDvarInit,
+    iw4::mp_tu6::SVBots::OnDvarInit,
 };
 
 const CGDrawActiveHandler cgDrawActiveHandlers[] = {

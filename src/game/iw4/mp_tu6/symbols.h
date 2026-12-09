@@ -296,10 +296,16 @@ static auto SV_SpawnServer =
 typedef void (*SV_BotUserMove_t)(client_t *cl);
 static SV_BotUserMove_t SV_BotUserMove = reinterpret_cast<SV_BotUserMove_t>(0x822C3208);
 
+typedef void (*SV_BuildClientSnapshot_t)(client_t *client);
+static SV_BuildClientSnapshot_t SV_BuildClientSnapshot = reinterpret_cast<SV_BuildClientSnapshot_t>(0x822C66B0);
+
+typedef void (*SV_WriteSnapshotToClient_t)(client_t *client, void *msg, int sendEntities, int a4);
+static SV_WriteSnapshotToClient_t SV_WriteSnapshotToClient = reinterpret_cast<SV_WriteSnapshotToClient_t>(0x822C8810);
+
 typedef void (*SV_CalcPings_t)();
 static SV_CalcPings_t SV_CalcPings = reinterpret_cast<SV_CalcPings_t>(0x822C2910);
 
-typedef BOOL (*SV_IsClientBot_t)(int clientNum);
+typedef bool (*SV_IsClientBot_t)(int clientNum);
 static SV_IsClientBot_t SV_IsClientBot = reinterpret_cast<SV_IsClientBot_t>(0x822C3B10);
 
 typedef gentity_s *(*SV_AddTestClient_t)();

@@ -101,7 +101,7 @@ static void SV_BotUserMove_Stub(client_t *cl)
     if (clientNum < 0 || clientNum >= svsHeader->clientCount || clientNum >= IW4_MAX_CLIENTS)
         return;
 
-    const bool isBot = SV_IsClientBot(clientNum) != FALSE;
+    const bool isBot = SV_IsClientBot(clientNum);
     const bool useStockFallback = !g_botai[clientNum].active && !isBot;
 
     if (useStockFallback)
@@ -148,6 +148,36 @@ static void SV_BotUserMove_Stub(client_t *cl)
     SV_ClientThink(cl, &cmd);
 }
 
+static dvar_t *sv_botSnapshots;
+
+// A snapshot is what a client draws the world from. A bot draws nothing, yet the server works
+// out what each one can see and packs it into a message every frame, which is a large part of
+// a frame with many bots. Without the snapshot the message still goes out with the bot's
+// server commands, so the sequence numbers and acknowledgements move as before.
+static bool IsSnapshotSkipped(const client_t *cl)
+{
+    if (sv_botSnapshots && sv_botSnapshots->current.enabled)
+        return false;
+    const int clientNum = cl - svsHeader->clients;
+    return clientNum >= 0 && clientNum < svsHeader->clientCount && SV_IsClientBot(clientNum);
+}
+
+static Detour SV_BuildClientSnapshot_Detour;
+
+static void SV_BuildClientSnapshot_Hook(client_t *client)
+{
+    if (!IsSnapshotSkipped(client))
+        SV_BuildClientSnapshot_Detour.GetOriginal<SV_BuildClientSnapshot_t>()(client);
+}
+
+static Detour SV_WriteSnapshotToClient_Detour;
+
+static void SV_WriteSnapshotToClient_Hook(client_t *client, void *msg, int sendEntities, int a4)
+{
+    if (!IsSnapshotSkipped(client))
+        SV_WriteSnapshotToClient_Detour.GetOriginal<SV_WriteSnapshotToClient_t>()(client, msg, sendEntities, a4);
+}
+
 static Detour SV_CalcPings_Detour;
 
 static void SV_CalcPings_Hook()
@@ -156,7 +186,7 @@ static void SV_CalcPings_Hook()
 
     for (int i = 0; i < svsHeader->clientCount && i < IW4_MAX_CLIENTS; ++i)
     {
-        if (SV_IsClientBot(i) != FALSE)
+        if (SV_IsClientBot(i))
             svsHeader->clients[i].ping = 0;
     }
 }
@@ -358,6 +388,12 @@ void PlayerCmd_BotAngles(scr_entref_t entref)
     g_botai[entref.entnum].has_angles = true;
 }
 
+void SVBots::OnDvarInit()
+{
+    sv_botSnapshots =
+        Dvar_RegisterBool("sv_botSnapshots", false, 0, "Build and send snapshots to bots, as the stock game does");
+}
+
 SVBots::SVBots()
 {
     G_SelectWeaponIndex_Detour = Detour(G_SelectWeaponIndex, G_SelectWeaponIndex_Hook);
@@ -368,6 +404,12 @@ SVBots::SVBots()
 
     SV_CalcPings_Detour = Detour(SV_CalcPings, SV_CalcPings_Hook);
     SV_CalcPings_Detour.Install();
+
+    SV_BuildClientSnapshot_Detour = Detour(SV_BuildClientSnapshot, SV_BuildClientSnapshot_Hook);
+    SV_BuildClientSnapshot_Detour.Install();
+
+    SV_WriteSnapshotToClient_Detour = Detour(SV_WriteSnapshotToClient, SV_WriteSnapshotToClient_Hook);
+    SV_WriteSnapshotToClient_Detour.Install();
 
     // remove bot check inside of Player_ActivateHoldCmd
     ppc::Nop(0x82263658);
