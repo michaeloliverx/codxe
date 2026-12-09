@@ -72,9 +72,36 @@ void Scr_SetClientField_Hook(gclient_s *client, unsigned int offset)
         Scr_SetGenericField(reinterpret_cast<unsigned char *>(client), field->type, field->ofs);
 }
 
+// Reading an array held in a built-in field makes the engine copy the whole array, nested arrays
+// and all, and hand script the copy: `self.pers` cost a full copy of everything a player has in
+// pers every time script read anything from it, and scripts read it constantly. The only such
+// field is pers.
+//
+// codxe patches the read to hand script the array itself (see GSCFields()). Script must still
+// never see a later change through a value it took earlier, so the copy is made here instead, and
+// only when it is needed: when pers is reached for while something still holds the array from an
+// earlier read. The holder keeps the old array, and the client gets the copy.
+
+void DetachHeldPers(gclient_s *client, const client_fields_s *field)
+{
+    unsigned short *slot = reinterpret_cast<unsigned short *>(reinterpret_cast<unsigned char *>(client) + field->ofs);
+    const unsigned int id = *slot;
+    if (!id)
+        return;
+    const unsigned short held = scrVarObjects[id].u.o.refCount;
+    if (!held)
+        return;
+    const unsigned int copy = Scr_AllocArray();
+    CopyArray(id, copy);
+    *slot = static_cast<unsigned short>(copy);
+    RemoveRefToObject(id);
+}
+
 void Scr_GetClientField(gclient_s *client, unsigned int offset)
 {
     const auto field = &fields_extended[offset];
+    if (field->type == F_OBJECT)
+        DetachHeldPers(client, field);
     if (field->getter)
         field->getter(client, field);
     else
@@ -116,6 +143,13 @@ GSCFields::GSCFields()
 
     Scr_GetObjectField_Detour = Detour(Scr_GetObjectField, Scr_GetObjectField_Hook);
     Scr_GetObjectField_Detour.Install();
+
+    // In the engine's read of a built-in field (0x822AA428), the branch that skips the copy when
+    // nothing else holds the array becomes unconditional; DetachHeldPers makes the copy instead.
+    // .text:822AA528                 lhz       r11, 4(r11)
+    // .text:822AA52C                 cmplwi    cr6, r11, 0
+    // .text:822AA530                 beq       cr6, loc_822AA564
+    ppc::Branch(0x822AA530, 0x822AA564);
 }
 } // namespace mp_tu6
 } // namespace iw4

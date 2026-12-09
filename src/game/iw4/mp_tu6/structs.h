@@ -1873,6 +1873,32 @@ struct client_fields_s
     void (*getter)(gclient_s *, const client_fields_s *);
 };
 
+// Only the parts codxe uses; the rest of each 16-byte entry is left as plain integers.
+struct ObjectInfo
+{
+    unsigned short refCount; // references besides the owner's
+    unsigned short u;
+};
+
+union VariableValueInternal_u
+{
+    unsigned short next;
+    unsigned int u;
+    ObjectInfo o;
+};
+
+struct VariableValueInternal
+{
+    unsigned short id;
+    unsigned short prev;
+    VariableValueInternal_u u;
+    unsigned int w;
+    unsigned short v;
+    unsigned short nextSibling;
+};
+static_assert(sizeof(VariableValueInternal) == 16, "");
+static_assert(offsetof(VariableValueInternal, u.o.refCount) == 4, "");
+
 struct Font_s;
 struct itemDef_s;
 struct menuDef_t;

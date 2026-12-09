@@ -252,6 +252,12 @@ static auto Scr_SetGenericField = reinterpret_cast<void (*)(unsigned __int8 *b, 
 static auto Scr_GetGenericField = reinterpret_cast<void (*)(unsigned __int8 *b, fieldtype_t type, int ofs)>(0x8225A7B8);
 static auto Scr_GetObjectField = reinterpret_cast<void (*)(ClassNum classnum, int entnum, int offset)>(0x8225ABF0);
 
+// Script variables.
+static auto Scr_AllocArray = reinterpret_cast<unsigned int (*)()>(0x822A4268);
+static auto CopyArray = reinterpret_cast<void (*)(unsigned int parentId, unsigned int newParentId)>(0x822A7E40);
+static auto RemoveRefToObject = reinterpret_cast<void (*)(unsigned int id)>(0x822AA208);
+static auto scrVarObjects = reinterpret_cast<VariableValueInternal *>(0x833C5810);
+
 static auto Scr_GetString = reinterpret_cast<const char *(*)(unsigned int index)>(0x822B33A8);
 static auto Scr_AddInt = reinterpret_cast<void (*)(int value)>(0x822ADD18);
 static auto Scr_GetInt = reinterpret_cast<int (*)(unsigned int index)>(0x822B2D70);
