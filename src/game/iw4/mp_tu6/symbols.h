@@ -287,6 +287,8 @@ static auto Scr_GetMethod =
 
 static auto Scr_GetNumParam = reinterpret_cast<unsigned int (*)()>(0x822ADC88);
 
+static scrVmPub_t &scrVmPub = *reinterpret_cast<scrVmPub_t *>(0x83616678);
+
 typedef void (*PlayerCmd_GetGuid_t)(scr_entref_t entref);
 static PlayerCmd_GetGuid_t PlayerCmd_GetGuid = reinterpret_cast<PlayerCmd_GetGuid_t>(0x82223C18);
 
@@ -326,8 +328,8 @@ static SV_GameSendServerCommand_t SV_GameSendServerCommand = reinterpret_cast<SV
 typedef void (*SV_UserinfoChanged_t)(client_t *cl);
 static SV_UserinfoChanged_t SV_UserinfoChanged = reinterpret_cast<SV_UserinfoChanged_t>(0x822BBED8);
 
-typedef void (*Scr_ShutdownSystem_t)(unsigned __int8 sys);
-static Scr_ShutdownSystem_t Scr_ShutdownSystem = reinterpret_cast<Scr_ShutdownSystem_t>(0x822A36E8);
+typedef void (*SL_ShutdownSystem_t)(unsigned __int8 user);
+static SL_ShutdownSystem_t SL_ShutdownSystem = reinterpret_cast<SL_ShutdownSystem_t>(0x822A36E8);
 
 typedef void (*BG_ComputeAndApplyWeaponMovement_IdleAngles_t)(weaponState_t *ws, float *angles);
 static BG_ComputeAndApplyWeaponMovement_IdleAngles_t BG_ComputeAndApplyWeaponMovement_IdleAngles =

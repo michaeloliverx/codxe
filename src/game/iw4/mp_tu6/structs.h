@@ -2299,5 +2299,106 @@ static_assert(sizeof(XAssetEntry) == 0x10, "");
 static_assert(offsetof(XAssetEntry, nextHash) == 0xC, "");
 static_assert(offsetof(XAssetEntry, nextOverride) == 0xE, "");
 
+enum Vartype_t : __int32
+{
+    VAR_UNDEFINED = 0x0,
+    VAR_BEGIN_REF = 0x1,
+    VAR_POINTER = 0x1,
+    VAR_STRING = 0x2,
+    VAR_ISTRING = 0x3,
+    VAR_VECTOR = 0x4,
+    VAR_END_REF = 0x5,
+    VAR_FLOAT = 0x5,
+    VAR_INTEGER = 0x6,
+    VAR_CODEPOS = 0x7,
+    VAR_PRECODEPOS = 0x8,
+    VAR_FUNCTION = 0x9,
+    VAR_BUILTIN_FUNCTION = 0xA,
+    VAR_BUILTIN_METHOD = 0xB,
+    VAR_STACK = 0xC,
+    VAR_ANIMATION = 0xD,
+    VAR_DEVELOPER_CODEPOS = 0xE,
+    VAR_PRE_ANIMATION = 0xF,
+    VAR_THREAD = 0x10,
+    VAR_NOTIFY_THREAD = 0x11,
+    VAR_TIME_THREAD = 0x12,
+    VAR_CHILD_THREAD = 0x13,
+    VAR_OBJECT = 0x14,
+    VAR_DEAD_ENTITY = 0x15,
+    VAR_ENTITY = 0x16,
+    VAR_ARRAY = 0x17,
+    VAR_DEAD_THREAD = 0x18,
+    VAR_COUNT = 0x19,
+};
+
+struct VariableStackBuffer;
+
+union VariableUnion
+{
+    int intValue;
+    float floatValue;
+    unsigned int stringValue;
+    const float *vectorValue;
+    const char *codePosValue;
+    unsigned int pointerValue;
+    VariableStackBuffer *stackValue;
+    unsigned int entityOffset;
+};
+
+struct VariableValue
+{
+    VariableUnion u;
+    int type;
+};
+
+static_assert(sizeof(VariableValue) == 0x8, "");
+
+struct function_stack_t
+{
+    const char *pos;
+    unsigned int localId;
+    unsigned int localVarCount;
+    VariableValue *top;
+    VariableValue *startTop;
+};
+
+struct function_frame_t
+{
+    function_stack_t fs;
+    int topType;
+};
+
+struct scrVmPub_t
+{
+    unsigned int *localVars;
+    VariableValue *maxstack;
+    int function_count;
+    function_frame_t *function_frame;
+    VariableValue *top;
+    bool debugCode;
+    bool abort_on_error;
+    bool terminal_error;
+    unsigned int inparamcount;
+    unsigned int outparamcount;
+    function_frame_t function_frame_start[32];
+    VariableValue stack[2048];
+};
+
+static_assert(sizeof(function_frame_t) == 0x18, "");
+static_assert(offsetof(scrVmPub_t, top) == 0x10, "");
+static_assert(offsetof(scrVmPub_t, outparamcount) == 0x1C, "");
+static_assert(offsetof(scrVmPub_t, function_frame_start) == 0x20, "");
+static_assert(offsetof(scrVmPub_t, stack) == 0x320, "");
+static_assert(sizeof(scrVmPub_t) == 0x4320, "");
+
+enum SL_User : unsigned __int8
+{
+    SL_USER_GAME = 0x1,
+    SL_USER_TEMP = 0x2,
+    SL_USER_XZONE = 0x4,
+    SL_USER_XZONE_TEMP = 0x8,
+    SL_USER_SAVEGAME = 0x10,
+};
+
 } // namespace mp_tu6
 } // namespace iw4

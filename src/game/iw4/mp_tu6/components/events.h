@@ -17,6 +17,6 @@ class Events : public Module
     static Detour Cmd_Init_Detour;
     static void Cmd_Init_Hook();
 
-    static Detour Scr_ShutdownSystem_Detour;
-    static void Scr_ShutdownSystem_Hook(unsigned __int8 sys);
+    static Detour SL_ShutdownSystem_Detour;
+    static void SL_ShutdownSystem_Hook(unsigned __int8 user);
 };

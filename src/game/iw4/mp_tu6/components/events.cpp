@@ -80,17 +80,22 @@ void Events::Cmd_Init_Hook()
 
 Detour Events::Cmd_Init_Detour;
 
-void Events::Scr_ShutdownSystem_Hook(unsigned __int8 sys)
+void Events::SL_ShutdownSystem_Hook(unsigned __int8 user)
 {
-    for (size_t i = 0; i < ARRAYSIZE(vmShutdownHandlers); ++i)
+    // Only the game user marks the end of a game's script VM. The other users are released on every script
+    // load (TEMP), fastfile unload (XZONE_TEMP) and save game (SAVEGAME), while the game is still running.
+    if (user == iw4::mp_tu6::SL_USER_GAME)
     {
-        vmShutdownHandlers[i]();
+        for (size_t i = 0; i < ARRAYSIZE(vmShutdownHandlers); ++i)
+        {
+            vmShutdownHandlers[i]();
+        }
     }
 
-    Scr_ShutdownSystem_Detour.GetOriginal<iw4::mp_tu6::Scr_ShutdownSystem_t>()(sys);
+    SL_ShutdownSystem_Detour.GetOriginal<iw4::mp_tu6::SL_ShutdownSystem_t>()(user);
 }
 
-Detour Events::Scr_ShutdownSystem_Detour;
+Detour Events::SL_ShutdownSystem_Detour;
 
 Events::Events()
 {
@@ -103,6 +108,6 @@ Events::Events()
     Cmd_Init_Detour = Detour(iw4::mp_tu6::Cmd_Init, Cmd_Init_Hook);
     Cmd_Init_Detour.Install();
 
-    Scr_ShutdownSystem_Detour = Detour(iw4::mp_tu6::Scr_ShutdownSystem, Scr_ShutdownSystem_Hook);
-    Scr_ShutdownSystem_Detour.Install();
+    SL_ShutdownSystem_Detour = Detour(iw4::mp_tu6::SL_ShutdownSystem, SL_ShutdownSystem_Hook);
+    SL_ShutdownSystem_Detour.Install();
 }
