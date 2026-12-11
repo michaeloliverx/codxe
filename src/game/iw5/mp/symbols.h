@@ -26,6 +26,8 @@ static auto svs_clients = reinterpret_cast<client_t **>(0x836C6310);
 
 // Function pointers
 
+static auto Cbuf_AddText = reinterpret_cast<void (*)(int localClientNum, const char *text)>(0x82287F68);
+
 static auto CG_GameMessage = reinterpret_cast<CG_GameMessage_t>(0x82127BF8);
 
 static auto CL_ConsolePrint = reinterpret_cast<CL_ConsolePrint_t>(0x82168BB8);

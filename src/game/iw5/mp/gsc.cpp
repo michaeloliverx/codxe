@@ -173,6 +173,18 @@ void PlayerCmd_GetEntityFlags(scr_entref_t entref)
     Scr_AddInt(ent->flags);
 }
 
+void GScr_CbufAddText(scr_entref_t)
+{
+    if (Scr_GetNumParam() != 2)
+    {
+        DbgPrint("[codxe][IW5][GSC] exec expects 1 parameter\n");
+        Scr_ErrorInternal();
+        return;
+    }
+
+    Cbuf_AddText(0, Scr_GetString(1));
+}
+
 void DisableBrushCollisionAtOrigin(scr_entref_t entref)
 {
     if (!cm->isInUse)
@@ -256,6 +268,7 @@ static const gsc::Entry<BuiltinMethod> methods[] = {
     {"setentityflags", PlayerCmd_SetEntityFlags, BUILTIN_ANY},
     {"getentityflags", PlayerCmd_GetEntityFlags, BUILTIN_ANY},
     {"disablebrushcollisionatorigin", DisableBrushCollisionAtOrigin, BUILTIN_ANY},
+    {"exec", GScr_CbufAddText, BUILTIN_ANY},
     {"botaction", PlayerCmd_BotAction, BUILTIN_ANY},
     {"botstop", PlayerCmd_BotStop, BUILTIN_ANY},
     {"botmovement", PlayerCmd_BotMovement, BUILTIN_ANY},
