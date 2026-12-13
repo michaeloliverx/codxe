@@ -159,6 +159,7 @@ static GetEntity_t GetEntity = reinterpret_cast<GetEntity_t>(0x82257F30);
 typedef gentity_s *(*GetPlayerEntity_t)(scr_entref_t entref);
 static GetPlayerEntity_t GetPlayerEntity = reinterpret_cast<GetPlayerEntity_t>(0x82259258);
 
+static auto G_GetPlayerViewOrigin = reinterpret_cast<void (*)(const playerState_s *ps, float *origin)>(0x82284E70);
 static auto G_SetAngle = reinterpret_cast<void (*)(gentity_s *ent, float *origin)>(0x8224AA98);
 static auto G_SetLastServerTime = reinterpret_cast<void (*)(int clientNum, int lastServerTime)>(0x82285D08);
 static auto G_SetOrigin = reinterpret_cast<void (*)(gentity_s *ent, float *origin)>(0x8224AAF0);
@@ -276,6 +277,10 @@ static auto SV_LinkEntity = reinterpret_cast<void (*)(gentity_s *ent)>(0x82355A0
 static auto SV_SendServerCommand =
     reinterpret_cast<void (*)(client_t *cl, svscmd_type type, const char *fmt, ...)>(0x821FFE30);
 static auto SV_SetBrushModel = reinterpret_cast<int (*)(gentity_s *ent)>(0x82205050);
+// G_SightTrace is inlined on this build: sighttracepassed calls SV_SightTrace directly.
+static auto SV_SightTrace =
+    reinterpret_cast<void (*)(int *hitNum, const float *start, const float *mins, const float *maxs, const float *end,
+                              int passEntityNum0, int passEntityNum1, int contentmask)>(0x82355488);
 static auto SV_UnlinkEntity = reinterpret_cast<void (*)(gentity_s *ent)>(0x82355F08);
 
 static auto Sys_SnapVector = reinterpret_cast<void (*)(float *result)>(0x821A3BD0);

@@ -4,6 +4,7 @@
 #include "gsc_functions.h"
 #include "gsc_methods.h"
 #include "sv_bots.h"
+#include "bot_vis.h"
 
 namespace iw3
 {
@@ -48,6 +49,7 @@ static const gsc::Entry<BuiltinMethod> methods[] = {
     {"botaction", Scr_BotAction, BUILTIN_ANY},
     {"botmirror", Scr_BotMirror, BUILTIN_ANY},
     {"botstop", Scr_BotStop, BUILTIN_ANY},
+    {"botisclientvisible", Scr_BotIsClientVisible, BUILTIN_ANY},
 };
 } // namespace
 
