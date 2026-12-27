@@ -1,6 +1,6 @@
 # Usermap metadata
 
-IW3 multiplayer, T4 multiplayer, and T4 single-player use the same optional
+IW3 multiplayer, T4 multiplayer, T4 single-player, and T5 single-player use the same optional
 arena metadata and preview format. Each game keeps its own fastfiles under
 `_codxe/games/<game>/usermaps/<map>/`.
 

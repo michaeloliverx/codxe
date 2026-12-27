@@ -44,6 +44,7 @@ Feature support varies by game and mode. See the game-specific docs below for mo
 - [Call of Duty 4: Modern Warfare (IW3)](docs/iw3.md)
 - [Call of Duty: World at War (T4)](docs/t4.md)
 - [Call of Duty: Modern Warfare 2 (IW4)](docs/iw4.md)
+- [Call of Duty: Black Ops (T5)](docs/t5.md)
 - [007: Quantum of Solace](docs/qos.md)
 
 ## Included Mods

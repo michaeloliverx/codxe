@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "common/gsc_loader.h"
+#include "fastfiles.h"
 #include "scr_parser.h"
 
 namespace t5
@@ -18,6 +19,12 @@ char *Scr_AddSourceBuffer_Hook(scriptInstance_t inst, const char *filename, cons
     };
 
     char *contents = gsc_loader::TryLoadOverride(extFilename, Hunk_AllocateTempMemoryHighInternal);
+    if (!contents)
+    {
+        // A usermap's own version of a script that common_zombie has: the database keeps the first one loaded.
+        const std::string path = FastFiles::ResolveUsermapScript(extFilename);
+        contents = gsc_loader::TryLoadOverride(extFilename, path.c_str(), Hunk_AllocateTempMemoryHighInternal);
+    }
     return contents ? contents : callOriginal();
 }
 
